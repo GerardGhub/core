@@ -5,28 +5,45 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using SecureApi.Models;
+using SecureApi.Services;
 
 namespace SecureApi.Controllers
 {
-    [Route("[controller]")]
-    public class AuthController : Controller
+    [ApiController]
+ [Route("[controller]")]
+    public class AuthController : ControllerBase
     {
+          private readonly IAuthRepository _authRepo;
         private readonly ILogger<AuthController> _logger;
 
-        public AuthController(ILogger<AuthController> logger)
+        public AuthController(ILogger<AuthController> logger, IAuthRepository authRepo)
         {
             _logger = logger;
+            _authRepo = authRepo;
         }
 
-        public IActionResult Index()
+        [HttpPost("register")]
+        public async Task<IActionResult> Register(User user, string password)
         {
-            return View();
+            if (await _authRepo.UserExists(user.Username))
+                return BadRequest("Username already exists");
+
+            var createdUser = await _authRepo.Register(user, password);
+            return StatusCode(201);
         }
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
+        [HttpPost("login")]
+        public async Task<IActionResult> Login(string username, string password)
         {
-            return View("Error!");
+            var token = await _authRepo.Login(username, password);
+            if (token == null)
+                return Unauthorized();
+
+            return Ok(new { token });
         }
+
+   
+   
     }
 }
